@@ -278,20 +278,24 @@ class Game:
         self.cur.close_bid, self.cur.close_ask = self.maker.quotes()
 
         per_trader = {}
+        per_street = {}  # (trader, street) -> pnl, what the suspicion tracker learns from
         for t in self.cur.trades:
             if t.refused:
                 continue
             p = trade_pnl(t.side, t.price, r.rt_price)
             per_trader[t.trader] = per_trader.get(t.trader, 0.0) + p
+            per_street[(t.trader, t.street)] = per_street.get((t.trader, t.street), 0.0) + p
             if t.trader == self.player_id:
                 self.cur.player_pnl += p
                 self.cur.bot_pnl_vs_player -= p
             else:
                 self.cur.bot_pnl_vs_random -= p
 
-        # Suspicion learns once per trader per hour: did their trading make money?
-        # (Random traders lose to the spread on average, so their suspicion drifts down.)
-        for trader, pnl in per_trader.items():
+        # Suspicion learns once per trader per STREET they traded on: did that street's
+        # trading make money? Up to three looks per hand, so a trader who wins on every
+        # street gets noticed in a couple of hands. (Random traders lose to the spread on
+        # average, so their suspicion drifts down.)
+        for (trader, _street), pnl in per_street.items():
             self.tracker.update(trader, pnl > 0)
 
         self.results.append(self.cur)
