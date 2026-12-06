@@ -133,7 +133,7 @@ def current_row():
         return g.hours[g.hours.hour == st.session_state.last.hour].iloc[0], g.idx - 1
     return g.row, g.idx
 
-# The seats function tells you what each random trader did for this particular hour, movement is clockwise.
+# The seats function tells you what each random trader did for this particular hour, movement is purely arbitrary around the table.
 def seats(active=None):
     """Seat info for every trader, player first, from this hour's trades so far."""
     phase = st.session_state.phase
@@ -164,7 +164,7 @@ def seats(active=None):
                     "text": text, "active": tid == active})
     return out
 
-# The render function 
+# The render function loads in our cards and table!
 def render(slot, active=None, show_quote=True):
     r, idx = current_row()
     prev = g.hours[g.hours.hour == int(r.hour) - 1]
@@ -208,6 +208,7 @@ comment_slot = side_col.empty()
 def show_comments():
     comment_slot.markdown(table.commentary_html(st.session_state.get("comments", [])), unsafe_allow_html=True)
 
+# Dealing state, what the program runs while dealing cards.
 if st.session_state.phase == "dealing":
     render(table_slot)
     r = g.row
@@ -245,6 +246,7 @@ if st.session_state.phase == "dealing":
     st.session_state.phase = "trade"
     st.rerun()
 
+# Closing state. This helps prepare for the next hour.
 if st.session_state.phase == "closing":
     render(table_slot)
     show_comments()
